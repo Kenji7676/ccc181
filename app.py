@@ -6,7 +6,7 @@ from flask import Flask, abort, flash, redirect, render_template, request, url_f
 from flask_migrate import Migrate
 from sqlalchemy import func, and_, or_, case
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import selectinload
+from queries import queue_order, waiting_list
 
 from models import Service, Ticket, User, db
 
@@ -218,15 +218,7 @@ def ticket_status(ticket_id):
 @app.get("/staff")
 def staff_dashboard():
     service_id = request.args.get("service_id", type=int)
-    stmt = (
-        db.select(Ticket)
-        .where(Ticket.status.in_(("waiting", "called")))
-        .options(selectinload(Ticket.user), selectinload(Ticket.service))
-        .order_by(*queue_order())
-    )
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-    active = db.session.scalars(stmt).all()
+    active = waiting_list(service_id)
 
     called = sorted((t for t in active if t.status == "called"),
                     key=lambda t: (t.called_at or t.created_at, t.id))
@@ -386,3 +378,7 @@ PH_TIME = timezone(timedelta(hours=8))  # Philippine time has no daylight saving
 def local_time(value):
     """Show a database time in Philippine time, e.g. Nov 05, 08:01 AM."""
     return value.astimezone(PH_TIME).strftime("%b %d, %I:%M %p") if value else ""
+
+@app.template_filter("code")
+def ticket_code(ticket_id):
+    return f"A-{ticket_id:03d}"

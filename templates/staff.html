@@ -12,11 +12,11 @@
 {%- endmacro %}
 
 {% macro row(t, next_up=False, muted=False) -%}
-{% set code = t.code %}
+{% set code = t.id|code %}
 <tr class="{{ 'next-up' if next_up else '' }} {{ 'muted' if muted else '' }}">
   <th scope="row">{{ code }}{% if next_up %} <span class="next-tag">Next</span>{% endif %}</th>
-  <td>{{ t.user.name }}</td>
-  <td>{{ t.service.name }}</td>
+  <td>{{ t.person }}</td>
+  <td>{{ t.service }}</td>
   <td>
     <span class="pill">
         {% if t.status == 'called' %}Called{% elif t.stage == 'paying' %}Ready{% elif t.stage == 'browsing' %}Browsing{% else %}Waiting{% endif %}
@@ -39,8 +39,8 @@
 </tr>
 {%- endmacro %}
 
-{% set next_code = next_ticket.code if next_ticket else '' %}
-{% set current_code = current.code if current else '' %}
+{% set next_code = next_ticket.id|code if next_ticket else '' %}
+{% set current_code = current.id|code if current else '' %}
 
 <div class="staff-wrap">
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
@@ -68,7 +68,7 @@
             <p class="current-number">{{ current_code }}</p>
             <div>
               <p class="dash-label mb-0">Customer</p>
-              <p class="current-name">{{ current.user.name }}</p>
+              <p class="current-name">{{ current.person }}</p>
             </div>
           </div>
           <div class="panel-actions">
@@ -181,7 +181,7 @@
     <form method="post" action="{{ url_for('call_next') }}" class="d-grid">
       <input type="hidden" name="service_id" value="{{ selected or '' }}">
       <button type="submit" class="btn btn-primary btn-lg" {% if not next_ticket %}disabled{% endif %}>
-        {% if next_ticket %}Call next: {{ next_code }} · {{ next_ticket.user.name }}{% else %}No one waiting{% endif %}
+        {% if next_ticket %}Call next: {{ next_code }} · {{ next_ticket.person }}{% else %}No one waiting{% endif %}
       </button>
     </form>
   </div>
