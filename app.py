@@ -87,33 +87,6 @@ def find_ticket(ticket_id):
         abort(404)
     return t
 
-
-def people_ahead(t):
-    """Waiting tickets for the same service that will be called before t.
-    Paying customers go first, then the earliest to join."""
-    if t.status != "waiting":
-        return 0
-    earlier = or_(
-        Ticket.created_at < t.created_at,
-        and_(Ticket.created_at == t.created_at, Ticket.id < t.id),
-    )
-    if t.stage == "paying":
-        ahead = and_(Ticket.stage == "paying", earlier)
-    else:
-        ahead = or_(
-            Ticket.stage == "paying",
-            and_(or_(Ticket.stage.is_(None), Ticket.stage != "paying"), earlier),
-        )
-    return db.session.scalar(
-        db.select(func.count())
-        .select_from(Ticket)
-        .where(
-            Ticket.service_id == t.service_id,
-            Ticket.status == "waiting",
-            ahead,
-        )
-    )
-
 #home
 @app.route("/")
 def index():
