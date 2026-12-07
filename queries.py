@@ -27,7 +27,8 @@ WAITING_LIST = text("""
 
 
 def waiting_list(service_id=None):
-    return db.session.execute(WAITING_LIST, {"service_id": service_id}).mappings().all()
+    rows = db.session.execute(WAITING_LIST, {"service_id": service_id}).mappings().all()
+    return [{**r, "code": f"A-{r['id']:03d}"} for r in rows]
 
 
 POSITION = text("""

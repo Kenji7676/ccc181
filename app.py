@@ -6,7 +6,7 @@ from flask import Flask, abort, flash, redirect, render_template, request, url_f
 from flask_migrate import Migrate
 from sqlalchemy import func, and_, or_, case
 from sqlalchemy.exc import IntegrityError
-from queries import queue_order, waiting_list
+from queries import queue_order, queue_position, waiting_list
 
 from models import Service, Ticket, User, db
 
@@ -159,8 +159,9 @@ def join():
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     t = find_ticket(ticket_id)
+    position, in_line = queue_position(t.id)
     return render_template("ticket.html", ticket=t, service=t.service,
-                           ahead=people_ahead(t))
+                           position=position, in_line=in_line)
 
 @app.post("/queue/<int:ticket_id>/ready")
 def ready(ticket_id):
@@ -185,7 +186,9 @@ def leave(ticket_id):
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     t = find_ticket(ticket_id)
-    return {"status": t.status, "stage": t.stage, "ahead": people_ahead(t)}
+    position, in_line = queue_position(t.id)
+    return {"status": t.status, "stage": t.stage,
+            "position": position, "in_line": in_line}
 
 #staff
 @app.get("/staff")
@@ -193,11 +196,11 @@ def staff_dashboard():
     service_id = request.args.get("service_id", type=int)
     active = waiting_list(service_id)
 
-    called = sorted((t for t in active if t.status == "called"),
-                    key=lambda t: (t.called_at or t.created_at, t.id))
-    waiting = [t for t in active if t.status == "waiting"]
-    paying = [t for t in waiting if t.stage == "paying"]
-    browsing = [t for t in waiting if t.stage != "paying"]
+    called = sorted((t for t in active if t["status"] == "called"),
+                    key=lambda t: (t["called_at"] or t["created_at"], t["id"]))
+    waiting = [t for t in active if t["status"] == "waiting"]
+    paying = [t for t in waiting if t["stage"] == "paying"]
+    browsing = [t for t in waiting if t["stage"] != "paying"]
 
     services = all_services()
     return render_template(
