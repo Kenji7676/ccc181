@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{base_url}}/api/v1/services"
+method: GET
+body:
+  type: json
+  content: '{"name":"Postman Tester","student_id":"2024-9001","service_id":1,"stage":"browsing"}'
+scripts:
+  - type: afterResponse
+    code: pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get("ticket_id"))
+    language: text/javascript
+order: 1000

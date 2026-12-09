@@ -1,0 +1,21 @@
+$kind: http-request
+name: New Request
+url: "{{base_url}}/api/v1/services"
+method: POST
+body:
+  type: json
+  content: '{"name":"Washing"}'
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set("svc_name", "Postman test " + Date.now());
+    language: text/javascript
+  - type: afterResponse
+    code: "pm.test(\"status is 201\", () => pm.response.to.have.status(201));\r
+
+      pm.test(\"saves the new service id\", () => {\r
+
+      \  pm.collectionVariables.set(\"service_id_new\", pm.response.json().id);\r
+
+      });"
+    language: text/javascript
+order: 18000

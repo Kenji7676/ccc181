@@ -1,0 +1,32 @@
+$kind: http-request
+name: New Request
+url: "{{base_url}}/api/v1/tickets"
+method: POST
+body:
+  type: json
+  content: '{"name":"","student_id":"bad","service_id":999}	'
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"status is 422\", () => pm.response.to.have.status(422));\r
+
+      pm.test(\"error has title and status\", () => {\r
+
+      \  const body = pm.response.json();\r
+
+      \  pm.expect(body).to.have.property(\"title\");\r
+
+      \  pm.expect(body.status).to.eql(pm.response.code);\r
+
+      });\r
+
+      pm.test(\"names the bad fields\", () => {\r
+
+      \  const errors = pm.response.json().errors;\r
+
+      \  pm.expect(errors).to.have.property(\"student_id\");\r
+
+      \  pm.expect(errors).to.have.property(\"service_id\");\r
+
+      });"
+    language: text/javascript
+order: 5000

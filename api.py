@@ -176,6 +176,54 @@ def delete_ticket(ticket_id):
     return "", 204
 
 
+@api.post("/services")
+def create_service():
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return problem(400, "Body must be a JSON object.")
+
+    errors = {}
+    name = data.get("name")
+    uses_stage = data.get("uses_stage", False)
+    is_active = data.get("is_active", True)
+
+    if not isinstance(name, str) or not name.strip():
+        errors["name"] = "Service name is required."
+
+    if not isinstance(uses_stage, bool):
+        errors["uses_stage"] = "Must be a boolean."
+
+    if not isinstance(is_active, bool):
+        errors["is_active"] = "Must be a boolean."
+
+    if errors:
+        return problem(422, "Invalid service.", errors)
+
+    existing = db.session.scalar(
+        db.select(Service).filter_by(name=name.strip())
+    )
+
+    if existing:
+        return problem(409, "Service already exists.")
+
+    service = Service(
+        name=name.strip(),
+        uses_stage=uses_stage,
+        is_active=is_active
+    )
+
+    db.session.add(service)
+
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return problem(409, "Service conflicts with existing data.")
+
+    return service_json(service), 201
+
+
 @api.post("/services/<int:service_id>/call-next")
 def api_call_next(service_id):
     db.get_or_404(Service, service_id)
@@ -183,3 +231,52 @@ def api_call_next(service_id):
     if t is None:
         return problem(409, "No one is waiting for this service.")
     return ticket_json(t)
+
+@api.get("/services/<int:service_id>")
+def get_service(service_id):
+    return service_json(db.get_or_404(Service, service_id))
+
+
+@api.patch("/services/<int:service_id>")
+def update_service(service_id):
+    service = db.get_or_404(Service, service_id)
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict) or not data:
+        return problem(400, "Body must be a non-empty JSON object.")
+
+    errors = {}
+
+    if "name" in data:
+        name = data["name"]
+
+        if not isinstance(name, str) or not name.strip():
+            errors["name"] = "Service name is required."
+
+    for field in ("uses_stage", "is_active"):
+        if field in data and not isinstance(data[field], bool):
+            errors[field] = "Must be a boolean."
+
+    for field in data:
+        if field not in ("name", "uses_stage", "is_active"):
+            errors[field] = "Unknown field."
+
+    if errors:
+        return problem(422, "Invalid service.", errors)
+
+    if "name" in data:
+        service.name = data["name"].strip()
+
+    if "uses_stage" in data:
+        service.uses_stage = data["uses_stage"]
+
+    if "is_active" in data:
+        service.is_active = data["is_active"]
+
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return problem(409, "Service conflicts with existing data.")
+
+    return service_json(service), 200
