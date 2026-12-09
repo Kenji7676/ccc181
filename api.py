@@ -86,3 +86,100 @@ def list_tickets():
 @api.get("/tickets/<int:ticket_id>")
 def get_ticket(ticket_id):
     return ticket_json(db.get_or_404(Ticket, ticket_id))
+
+import re
+
+STUDENT_ID_RE = re.compile(r"^\d{4}-\d{4}$")
+STAGES = {"browsing", "paying"}
+
+
+def validate_ticket(data):
+    errors, service = {}, None
+    name = data.get("name")
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 80:
+        errors["name"] = "Required, up to 80 characters."
+    student_id = data.get("student_id")
+    if not isinstance(student_id, str) or not STUDENT_ID_RE.match(student_id.strip()):
+        errors["student_id"] = "Use the format 2024-0001."
+    sid = data.get("service_id")
+    if not isinstance(sid, int) or isinstance(sid, bool):
+        errors["service_id"] = "Required integer."
+    else:
+        service = db.session.get(Service, sid)
+        if service is None or not service.is_active:
+            errors["service_id"] = "No such service."
+            service = None
+    if service is not None and service.uses_stage and data.get("stage") not in STAGES:
+        errors["stage"] = "Must be 'browsing' or 'paying'."
+    return errors, service
+
+
+@api.post("/tickets")
+def create_ticket():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return problem(400, "Body must be a JSON object.")
+    errors, service = validate_ticket(data)
+    if errors:
+        return problem(422, "Invalid ticket.", errors)
+    student_id, name = data["student_id"].strip(), data["name"].strip()
+    held = db.session.scalar(
+        db.select(Ticket).join(User).where(
+            User.student_id == student_id, Ticket.service_id == service.id,
+            Ticket.status.in_(("waiting", "called"))))
+    if held:
+        return problem(409, "This student already has an active ticket for this service.")
+    user = db.session.scalar(db.select(User).filter_by(student_id=student_id))
+    if user is None:
+        user = User(name=name, student_id=student_id)
+    else:
+        user.name = name
+    t = Ticket(user=user, service=service,
+               stage=data["stage"] if service.uses_stage else None)
+    db.session.add(t)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return problem(409, "This student already has an active ticket for this service.")
+    return ticket_json(t), 201, {"Location": url_for("api.get_ticket", ticket_id=t.id)}
+
+
+NEXT = {"waiting": {"called", "no-show", "left"},
+        "called": {"served", "no-show", "left"}}
+
+
+@api.patch("/tickets/<int:ticket_id>")
+def update_ticket(ticket_id):
+    t = db.get_or_404(Ticket, ticket_id)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or "status" not in data:
+        return problem(422, "Invalid change.", {"status": "Required."})
+    new = data["status"]
+    if new not in STATUSES:
+        return problem(422, "Invalid change.", {"status": f"Must be one of {sorted(STATUSES)}."})
+    if new not in NEXT.get(t.status, set()):
+        return problem(409, f"Cannot go from {t.status} to {new}.")
+    t.status = new
+    if new == "called":
+        t.called_at = func.now()
+    if new == "served":
+        t.served_at = func.now()
+    db.session.commit()
+    return ticket_json(t)
+
+
+@api.delete("/tickets/<int:ticket_id>")
+def delete_ticket(ticket_id):
+    db.session.delete(db.get_or_404(Ticket, ticket_id))
+    db.session.commit()
+    return "", 204
+
+
+@api.post("/services/<int:service_id>/call-next")
+def api_call_next(service_id):
+    db.get_or_404(Service, service_id)
+    t = call_next(service_id)
+    if t is None:
+        return problem(409, "No one is waiting for this service.")
+    return ticket_json(t)
