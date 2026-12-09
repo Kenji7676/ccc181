@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Reports · Lang-Q-t{% endblock %}
+{% block content %}
+<h1 class="display-6 fw-bold mb-3">Reports</h1>
+{% if not days %}
+<div class="alert alert-info" role="status">No tickets yet. Reports appear once customers join.</div>
+{% endif %}
+
+<h2 class="h4 fw-bold">Last 7 days</h2>
+<div class="table-responsive mb-5">
+  <table class="table align-middle">
+    <caption>Tickets per day (Philippine time)</caption>
+    <thead><tr>
+      <th scope="col">Day</th><th scope="col" class="text-end">Joined</th>
+      <th scope="col" class="text-end">Served</th><th scope="col" class="text-end">No-show</th>
+      <th scope="col" class="text-end">Left</th><th scope="col" class="text-end">Served %</th>
+    </tr></thead>
+    <tbody>
+      {% for d in days %}
+      <tr>
+        <th scope="row">{{ d.day.strftime('%b %d, %Y') }}</th>
+        <td class="text-end">{{ d.joined }}</td><td class="text-end">{{ d.served }}</td>
+        <td class="text-end">{{ d.no_show }}</td><td class="text-end">{{ d.left_queue }}</td>
+        <td class="text-end">{{ d.served_pct }}%</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="text-body-secondary">Nothing to show yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="h4 fw-bold">Today by service</h2>
+<div class="table-responsive mb-5">
+  <table class="table align-middle">
+    <caption>Tickets today for every service, with the average wait before being called</caption>
+    <thead><tr>
+      <th scope="col">Service</th><th scope="col" class="text-end">Tickets</th>
+      <th scope="col" class="text-end">Average wait</th>
+    </tr></thead>
+    <tbody>
+      {% for s in services %}
+      <tr>
+        <th scope="row">{{ s.name }}</th>
+        <td class="text-end">{{ s.tickets }}</td>
+        <td class="text-end">{% if s.avg_wait is not none %}{{ (s.avg_wait.total_seconds() // 60)|int }} min{% else %}&ndash;{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="h4 fw-bold">Busiest hours (last 30 days)</h2>
+<div class="table-responsive">
+  <table class="table align-middle">
+    <caption>The five hours with the most tickets</caption>
+    <thead><tr>
+      <th scope="col">Hour</th><th scope="col" class="text-end">Joined</th>
+      <th scope="col" class="text-end">Ready to pay</th><th scope="col" class="text-end">No-show</th>
+    </tr></thead>
+    <tbody>
+      {% for h in hours %}
+      <tr>
+        <th scope="row">{{ '%02d:00'|format(h.hour) }}</th>
+        <td class="text-end">{{ h.joined }}</td><td class="text-end">{{ h.ready_to_pay }}</td>
+        <td class="text-end">{{ h.no_show }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="text-body-secondary">Not enough tickets yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

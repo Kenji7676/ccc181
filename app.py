@@ -6,7 +6,8 @@ from flask import Flask, abort, flash, redirect, render_template, request, url_f
 from flask_migrate import Migrate
 from sqlalchemy import func, and_, or_, case
 from sqlalchemy.exc import IntegrityError
-from queries import queue_order, queue_position, waiting_list
+from queries import (busiest_hours, daily_summary, queue_order, queue_position,
+                     services_today, waiting_list)
 
 from models import Service, Ticket, User, db
 
@@ -358,3 +359,8 @@ def local_time(value):
 @app.template_filter("code")
 def ticket_code(ticket_id):
     return f"A-{ticket_id:03d}"
+
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template("reports.html", days=daily_summary(),
+                           services=services_today(), hours=busiest_hours())

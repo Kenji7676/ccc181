@@ -20,6 +20,7 @@
   <td>
     <span class="pill">
         {% if t.status == 'called' %}Called{% elif t.stage == 'paying' %}Ready{% elif t.stage == 'browsing' %}Browsing{% else %}Waiting{% endif %}
+        {% if t.status == 'waiting' and t.waiting_long %}<span class="badge text-bg-warning">Waiting long</span>{% endif %}
     </span>
   </td>
   <td class="text-nowrap">
@@ -46,6 +47,7 @@
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
     <h1 class="display-6 fw-bold mb-0">Queue dashboard</h1>
     <a class="btn btn-outline-secondary ms-auto" href="{{ url_for('services_list') }}">Manage services</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('staff_reports') }}">Reports</a>
   </div>
   <p class="text-body-secondary mb-3 d-md-none" data-updated>Updated just now</p>
 
