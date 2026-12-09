@@ -64,6 +64,17 @@
           </button>
         </form>
 
+        {% if not selected %}
+          <div class="d-grid gap-2 mb-3">
+            {% for s in services if s.is_active %}
+              <form method="post" action="{{ url_for('call_next') }}" class="d-grid">
+                <input type="hidden" name="service_id" value="{{ s.id }}">
+                <button type="submit" class="btn btn-outline-primary">Call next: {{ s.name }}</button>
+              </form>
+            {% endfor %}
+          </div>
+        {% endif %}
+
         {% if current %}
           <p class="dash-label">Current ticket</p>
           <div class="d-flex flex-wrap align-items-end gap-3 mb-3">

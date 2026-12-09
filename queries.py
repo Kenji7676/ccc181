@@ -1,4 +1,4 @@
-from sqlalchemy import case, text
+from sqlalchemy import case, func, text
 
 from models import Ticket, User, db
 
@@ -108,3 +108,20 @@ BUSIEST_HOURS = text("""
 
 def busiest_hours():
     return db.session.execute(BUSIEST_HOURS).mappings().all()
+
+def call_next(service_id=None):
+    """Call the next waiting ticket. Two staff can never get the same one."""
+    stmt = (db.select(Ticket)
+            .where(Ticket.status == "waiting")
+            .order_by(*queue_order())
+            .limit(1)
+            .with_for_update(skip_locked=True))
+    if service_id:
+        stmt = stmt.where(Ticket.service_id == service_id)
+    t = db.session.scalars(stmt).first()
+    if t is None:
+        return None
+    t.status = "called"
+    t.called_at = func.now()
+    db.session.commit()
+    return t

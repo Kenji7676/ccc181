@@ -4,10 +4,11 @@ import re
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
-from sqlalchemy import func, and_, or_, case
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from queries import (busiest_hours, daily_summary, queue_order, queue_position,
-                     services_today, waiting_list)
+from queries import (busiest_hours, daily_summary, queue_position, services_today,
+                     waiting_list)
+from queries import call_next as call_next_ticket  # alias: the route below is also named call_next
 
 from models import Service, Ticket, User, db
 
@@ -35,10 +36,6 @@ def active_services():
 def all_services():
     """Every service, including switched-off ones (for the staff screens)."""
     return db.session.scalars(db.select(Service).order_by(Service.name)).all()
-
-def queue_order():
-    """Call order: paying customers first, then whoever joined earliest."""
-    return (case((Ticket.stage == "paying", 0), else_=1), Ticket.created_at, Ticket.id)
 
 def queue_summary():
     """Counts for the Join page, computed from the tickets table."""
@@ -220,24 +217,11 @@ def staff_dashboard():
 @app.post("/staff/call-next")
 def call_next():
     service_id = request.form.get("service_id", type=int)
-    stmt = (
-        db.select(Ticket)
-        .where(Ticket.status == "waiting")
-        .order_by(*queue_order())
-        .limit(1)
-        .with_for_update(skip_locked=True)  # two staff pressing at once call different tickets
-    )
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-    nxt = db.session.scalar(stmt)
-
-    if nxt is None:
+    t = call_next_ticket(service_id)  # locks the row with FOR UPDATE SKIP LOCKED (see queries.py)
+    if t is None:
         flash("No one is waiting.", "warning")
     else:
-        nxt.status = "called"
-        nxt.called_at = func.now()
-        db.session.commit()
-        flash(f"Called ticket {nxt.code} · {nxt.user.name}.", "info")
+        flash(f"Called ticket {t.code} · {t.user.name}.", "info")
     return redirect(url_for("staff_dashboard", service_id=service_id))
 
 # Which current statuses each action may start from
@@ -332,6 +316,11 @@ def service_delete(service_id):
         flash(f"“{name}” is still in use, so it cannot be deleted.", "danger")
     return redirect(url_for("services_list"))
 
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template("reports.html", days=daily_summary(),
+                           services=services_today(), hours=busiest_hours())
+
 #database
 @app.cli.command("seed")
 def seed():
@@ -359,8 +348,3 @@ def local_time(value):
 @app.template_filter("code")
 def ticket_code(ticket_id):
     return f"A-{ticket_id:03d}"
-
-@app.get("/staff/reports")
-def staff_reports():
-    return render_template("reports.html", days=daily_summary(),
-                           services=services_today(), hours=busiest_hours())
