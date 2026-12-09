@@ -1,0 +1,24 @@
+$kind: http-request
+name: New Request
+url: "{{base_url}}/api/v1/tickets"
+method: POST
+body:
+  type: json
+  content: '{"name":"Postman Tester","student_id":"2024-1001","service_id":1,"stage":"browsing"}'
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"status is 201\", () => pm.response.to.have.status(201));\r
+
+      pm.test(\"returns a waiting ticket\", () => {\r
+
+      \  const body = pm.response.json();\r
+
+      \  pm.expect(body.status).to.eql(\"waiting\");\r
+
+      \  pm.collectionVariables.set(\"ticket_id\", body.id);\r
+
+      });\r
+
+      pm.test(\"has a Location header\", () => pm.response.to.have.header(\"Location\"));"
+    language: text/javascript
+order: 2000

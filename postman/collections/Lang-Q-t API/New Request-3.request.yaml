@@ -1,0 +1,22 @@
+$kind: http-request
+name: New Request
+url: "{{base_url}}/api/v1/tickets"
+method: POST
+body:
+  type: json
+  content: '{"name":"Postman Tester","student_id":"2024-9001","service_id":1,"stage":"browsing"}'
+scripts:
+  - type: afterResponse
+    code: "pm.test(\"status is 422\", () => pm.response.to.have.status(422));\r
+
+      pm.test(\"error has title and status\", () => {\r
+
+      \  const body = pm.response.json();\r
+
+      \  pm.expect(body).to.have.property(\"title\");\r
+
+      \  pm.expect(body.status).to.eql(pm.response.code);\r
+
+      });"
+    language: text/javascript
+order: 4000

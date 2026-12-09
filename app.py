@@ -4,9 +4,11 @@ import re
 from dotenv import load_dotenv
 from flask import Flask, abort, flash, redirect, render_template, request, url_for
 from flask_migrate import Migrate
-from sqlalchemy import func, and_, or_, case
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import selectinload
+from queries import (busiest_hours, daily_summary, queue_position, services_today,
+                     waiting_list)
+from queries import call_next as call_next_ticket  # alias: the route below is also named call_next
 
 from models import Service, Ticket, User, db
 
@@ -19,6 +21,9 @@ app.config["SQLALCHEMY_ECHO"] = os.environ.get("SQLALCHEMY_ECHO") == "1"
 
 db.init_app(app)
 migrate = Migrate(app, db)
+
+from api import api
+app.register_blueprint(api)
 
 from datetime import timedelta, timezone
 
@@ -34,10 +39,6 @@ def active_services():
 def all_services():
     """Every service, including switched-off ones (for the staff screens)."""
     return db.session.scalars(db.select(Service).order_by(Service.name)).all()
-
-def queue_order():
-    """Call order: paying customers first, then whoever joined earliest."""
-    return (case((Ticket.stage == "paying", 0), else_=1), Ticket.created_at, Ticket.id)
 
 def queue_summary():
     """Counts for the Join page, computed from the tickets table."""
@@ -86,33 +87,6 @@ def find_ticket(ticket_id):
     if t is None:
         abort(404)
     return t
-
-
-def people_ahead(t):
-    """Waiting tickets for the same service that will be called before t.
-    Paying customers go first, then the earliest to join."""
-    if t.status != "waiting":
-        return 0
-    earlier = or_(
-        Ticket.created_at < t.created_at,
-        and_(Ticket.created_at == t.created_at, Ticket.id < t.id),
-    )
-    if t.stage == "paying":
-        ahead = and_(Ticket.stage == "paying", earlier)
-    else:
-        ahead = or_(
-            Ticket.stage == "paying",
-            and_(or_(Ticket.stage.is_(None), Ticket.stage != "paying"), earlier),
-        )
-    return db.session.scalar(
-        db.select(func.count())
-        .select_from(Ticket)
-        .where(
-            Ticket.service_id == t.service_id,
-            Ticket.status == "waiting",
-            ahead,
-        )
-    )
 
 #home
 @app.route("/")
@@ -186,8 +160,9 @@ def join():
 @app.get("/queue/<int:ticket_id>")
 def ticket(ticket_id):
     t = find_ticket(ticket_id)
+    position, in_line = queue_position(t.id)
     return render_template("ticket.html", ticket=t, service=t.service,
-                           ahead=people_ahead(t))
+                           position=position, in_line=in_line)
 
 @app.post("/queue/<int:ticket_id>/ready")
 def ready(ticket_id):
@@ -212,27 +187,21 @@ def leave(ticket_id):
 @app.get("/queue/<int:ticket_id>/status.json")
 def ticket_status(ticket_id):
     t = find_ticket(ticket_id)
-    return {"status": t.status, "stage": t.stage, "ahead": people_ahead(t)}
+    position, in_line = queue_position(t.id)
+    return {"status": t.status, "stage": t.stage,
+            "position": position, "in_line": in_line}
 
 #staff
 @app.get("/staff")
 def staff_dashboard():
     service_id = request.args.get("service_id", type=int)
-    stmt = (
-        db.select(Ticket)
-        .where(Ticket.status.in_(("waiting", "called")))
-        .options(selectinload(Ticket.user), selectinload(Ticket.service))
-        .order_by(*queue_order())
-    )
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-    active = db.session.scalars(stmt).all()
+    active = waiting_list(service_id)
 
-    called = sorted((t for t in active if t.status == "called"),
-                    key=lambda t: (t.called_at or t.created_at, t.id))
-    waiting = [t for t in active if t.status == "waiting"]
-    paying = [t for t in waiting if t.stage == "paying"]
-    browsing = [t for t in waiting if t.stage != "paying"]
+    called = sorted((t for t in active if t["status"] == "called"),
+                    key=lambda t: (t["called_at"] or t["created_at"], t["id"]))
+    waiting = [t for t in active if t["status"] == "waiting"]
+    paying = [t for t in waiting if t["stage"] == "paying"]
+    browsing = [t for t in waiting if t["stage"] != "paying"]
 
     services = all_services()
     return render_template(
@@ -251,24 +220,11 @@ def staff_dashboard():
 @app.post("/staff/call-next")
 def call_next():
     service_id = request.form.get("service_id", type=int)
-    stmt = (
-        db.select(Ticket)
-        .where(Ticket.status == "waiting")
-        .order_by(*queue_order())
-        .limit(1)
-        .with_for_update(skip_locked=True)  # two staff pressing at once call different tickets
-    )
-    if service_id:
-        stmt = stmt.where(Ticket.service_id == service_id)
-    nxt = db.session.scalar(stmt)
-
-    if nxt is None:
+    t = call_next_ticket(service_id)  # locks the row with FOR UPDATE SKIP LOCKED (see queries.py)
+    if t is None:
         flash("No one is waiting.", "warning")
     else:
-        nxt.status = "called"
-        nxt.called_at = func.now()
-        db.session.commit()
-        flash(f"Called ticket {nxt.code} · {nxt.user.name}.", "info")
+        flash(f"Called ticket {t.code} · {t.user.name}.", "info")
     return redirect(url_for("staff_dashboard", service_id=service_id))
 
 # Which current statuses each action may start from
@@ -363,6 +319,11 @@ def service_delete(service_id):
         flash(f"“{name}” is still in use, so it cannot be deleted.", "danger")
     return redirect(url_for("services_list"))
 
+@app.get("/staff/reports")
+def staff_reports():
+    return render_template("reports.html", days=daily_summary(),
+                           services=services_today(), hours=busiest_hours())
+
 #database
 @app.cli.command("seed")
 def seed():
@@ -386,3 +347,7 @@ PH_TIME = timezone(timedelta(hours=8))  # Philippine time has no daylight saving
 def local_time(value):
     """Show a database time in Philippine time, e.g. Nov 05, 08:01 AM."""
     return value.astimezone(PH_TIME).strftime("%b %d, %I:%M %p") if value else ""
+
+@app.template_filter("code")
+def ticket_code(ticket_id):
+    return f"A-{ticket_id:03d}"

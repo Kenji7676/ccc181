@@ -1,0 +1,206 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Lang-Q-t API",
+    "version": "1.0.0",
+    "description": ""
+  },
+  "servers": [
+    {
+      "url": "{{base_url}}"
+    }
+  ],
+  "paths": {
+    "/api/v1/services": {
+      "get": {
+        "summary": "New Request",
+        "responses": {},
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "student_id": {
+                    "type": "string"
+                  },
+                  "service_id": {
+                    "type": "integer"
+                  },
+                  "stage": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "name": "Postman Tester",
+                "student_id": "2024-9001",
+                "service_id": 1,
+                "stage": "browsing"
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "New Request",
+        "responses": {},
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "name": "Washing"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tickets": {
+      "post": {
+        "summary": "New Request",
+        "responses": {},
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "student_id": {
+                    "type": "string"
+                  },
+                  "service_id": {
+                    "type": "integer"
+                  },
+                  "stage": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "name": "Postman Tester",
+                "student_id": "2024-1001",
+                "service_id": 1,
+                "stage": "browsing"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "New Request",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "waiting"
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/api/v1/tickets/2": {
+      "get": {
+        "summary": "New Request",
+        "responses": {}
+      },
+      "patch": {
+        "summary": "New Request",
+        "responses": {},
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "status": "served"
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "New Request",
+        "responses": {}
+      },
+      "delete": {
+        "summary": "New Request",
+        "responses": {}
+      }
+    },
+    "/api/v1/tickets/99999": {
+      "get": {
+        "summary": "New Request",
+        "responses": {}
+      }
+    },
+    "/api/v1/services/1/call-next": {
+      "post": {
+        "summary": "New Request",
+        "responses": {}
+      }
+    },
+    "/api/v1/tickets/1": {
+      "delete": {
+        "summary": "New Request",
+        "responses": {}
+      }
+    },
+    "/api/v1/services/3": {
+      "get": {
+        "summary": "New Request",
+        "responses": {}
+      },
+      "patch": {
+        "summary": "New Request",
+        "responses": {},
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "is_active": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "example": {
+                "is_active": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/services/99999": {
+      "get": {
+        "summary": "New Request",
+        "responses": {}
+      }
+    }
+  }
+}

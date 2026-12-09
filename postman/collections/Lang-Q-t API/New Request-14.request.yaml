@@ -1,0 +1,5 @@
+$kind: http-request
+name: New Request
+url: "{{base_url}}/api/v1/tickets/2"
+method: PUT
+order: 15000

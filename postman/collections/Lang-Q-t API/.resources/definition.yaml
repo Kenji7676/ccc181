@@ -1,0 +1,6 @@
+$kind: collection
+variables:
+  base_url: ""
+  ticket_id: ""
+  svc_name: ""
+  service_id_new: ""

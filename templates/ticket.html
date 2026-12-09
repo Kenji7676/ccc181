@@ -30,12 +30,12 @@
           <div class="ticket-row">
             <p class="ticket-label">Queue position</p>
             <div class="pos-row">
-              <span class="pos-num">{{ ahead }}</span>
-              <span>ahead of you in your queue{% if stage == 'browsing' %} · paying customers may go first{% endif %}</span>
+              <span class="pos-num">{{ position }}</span>
+              <span>of {{ in_line }} in your queue{% if stage == 'browsing' %} · paying customers may go first{% endif %}</span>
             </div>
           </div>
           <p id="position" class="ticket-headline">
-            {% if ahead == 0 %}You’re next!{% else %}Not your turn yet · {{ ahead }} ahead of you in your queue{% endif %}
+            {% if position == 1 %}You’re next!{% else %}You are number {{ position }} of {{ in_line }} in line{% endif %}
           </p>
         {% elif ticket.status == 'called' %}
           <p id="position" class="ticket-headline">It’s your turn! Please go to the counter.</p>
@@ -90,7 +90,8 @@
      data-status-url="{{ url_for('ticket_status', ticket_id=ticket.id) }}"
      data-status="{{ ticket.status }}"
      data-stage="{{ stage or '' }}"
-     data-ahead="{{ ahead }}"></div>
+     data-position="{{ position if position is not none else '' }}"
+     data-in-line="{{ in_line if in_line is not none else '' }}"></div>
 {% endblock %}
 
 {% block scripts %}
@@ -100,7 +101,8 @@
   const shown = {
     status: info.status,
     stage: info.stage || null,
-    ahead: Number(info.ahead)
+    position: info.position ? Number(info.position) : null,
+    in_line: info.inLine ? Number(info.inLine) : null
   };
 
   let timer = null;
@@ -111,7 +113,8 @@
       if (!res.ok) return;
       const data = await res.json();
 
-      if (data.status === shown.status && data.stage === shown.stage && data.ahead === shown.ahead) {
+      if (data.status === shown.status && data.stage === shown.stage &&
+          data.position === shown.position && data.in_line === shown.in_line) {
         return;
       }
 

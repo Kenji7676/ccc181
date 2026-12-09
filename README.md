@@ -14,6 +14,8 @@ Tickets use the code `A-<number>`, for example `A-007`. Each number is used once
 
 The requirements for this app are in [docs/requirements.md](docs/requirements.md).
 
+API documentation: [docs/api.md](docs/api.md)
+
 ## Run it
 
 You need Python 3.11 or newer.

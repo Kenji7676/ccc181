@@ -1,0 +1,11 @@
+$kind: http-request
+name: New Request
+url: "{{base_url}}/api/v1/tickets?status=waiting"
+method: GET
+queryParams:
+  status: waiting
+scripts:
+  - type: afterResponse
+    code: pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get("ticket_id"))
+    language: text/javascript
+order: 7000

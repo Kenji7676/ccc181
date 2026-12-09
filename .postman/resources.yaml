@@ -1,0 +1,13 @@
+# Use this workspace to collaborate
+workspace:
+  id: af879e40-3bef-47ff-8006-9974f03c50d4
+
+localResources:
+  specs:
+    - ../postman/specs/Lang-Q-t API/Lang-Q-t API.json
+    - ./../C:/Users/kglorz/Documents/Programming/ccc181/docs/week6/langqt.json
+    - ./../C:/Users/kglorz/Documents/Programming/ccc181/docs/week6/langqt.postman_collection.json
+resourceNameMappings:
+  specs:
+    - ../postman/specs/Lang-Q-t API/Lang-Q-t API.json: Lang-Q-t API
+    - ../docs/week6/langqt.postman_collection.json: langqt.json
