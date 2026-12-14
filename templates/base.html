@@ -27,9 +27,24 @@
       <div class="collapse navbar-collapse" id="mainNav">
         <ul class="navbar-nav ms-auto">
           <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}"
+              {% if request.endpoint == 'index' %}aria-current="page"{% endif %}
+              href="{{ url_for('index') }}">Home</a>
+          </li>
+          <li class="nav-item">
             <a class="nav-link {% if request.endpoint == 'join_form' %}active{% endif %}"
               {% if request.endpoint == 'join_form' %}aria-current="page"{% endif %}
               href="{{ url_for('join_form') }}">Join the queue</a>
+          </li>
+          <li class="nav-item" data-live="ticket-nav">
+            {% if my_tickets|length == 1 %}
+              {% set ticket_url = url_for('ticket', ticket_id=my_tickets[0].id) %}
+              <a class="nav-link {% if request.path == ticket_url %}active{% endif %}"
+                 {% if request.path == ticket_url %}aria-current="page"{% endif %}
+                 href="{{ ticket_url }}">My Ticket</a>
+            {% elif my_tickets %}
+              <a class="nav-link" href="{{ url_for('index', _anchor='my-tickets') }}">My Tickets</a>
+            {% endif %}
           </li>
           <li class="nav-item">
             <a class="nav-link nav-staff {% if request.endpoint == 'staff_dashboard' %}active{% endif %}"

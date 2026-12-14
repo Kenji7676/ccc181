@@ -2,7 +2,7 @@ import os
 import re
 
 from dotenv import load_dotenv
-from flask import Flask, abort, flash, redirect, render_template, request, url_for
+from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 from flask_migrate import Migrate
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -98,6 +98,42 @@ def find_ticket(ticket_id):
         abort(404)
     return t
 
+def redirect_to_ticket(ticket):
+    """Remember tickets joined in this browser for the current customer."""
+    if session.get("ticket_user_id") != ticket.user_id:
+        session["ticket_user_id"] = ticket.user_id
+        session["ticket_ids"] = []
+    ids = session["ticket_ids"]
+    if ticket.id not in ids:
+        session["ticket_ids"] = [ticket.id, *ids]
+    return redirect(url_for("ticket", ticket_id=ticket.id))
+
+
+@app.context_processor
+def ticket_links():
+    """Show only remembered tickets that are still in the queue."""
+    ids = session.get("ticket_ids", [])
+    if not ids:
+        return {"my_tickets": []}
+
+    tickets = db.session.execute(
+        db.select(Ticket.id, Service.name)
+        .join(Service)
+        .where(
+            Ticket.id.in_(ids),
+            Ticket.user_id == session["ticket_user_id"],
+            Ticket.status.in_(("waiting", "called")),
+        )
+        .order_by(Ticket.id.desc())
+    ).all()
+    if not tickets:
+        session.pop("ticket_ids")
+        session.pop("ticket_user_id")
+    elif len(tickets) != len(ids):
+        session["ticket_ids"] = [t.id for t in tickets]
+    return {"my_tickets": tickets}
+
+
 #home
 # ===== CUSTOMER ROUTES =====
 
@@ -148,7 +184,7 @@ def join():
     existing = active_ticket(student_id, service.id)
     if existing is not None:
         flash(f"You already have ticket {existing.code} for {service.name}.", "info")
-        return redirect(url_for("ticket", ticket_id=existing.id))
+        return redirect_to_ticket(existing)
 
     # Reuse the student's row if they have joined before
     user = db.session.scalar(db.select(User).filter_by(student_id=student_id))
@@ -168,12 +204,12 @@ def join():
         existing = active_ticket(student_id, service.id)
         if existing is not None:
             flash(f"You already have ticket {existing.code} for {service.name}.", "info")
-            return redirect(url_for("ticket", ticket_id=existing.id))
+            return redirect_to_ticket(existing)
         flash("Something went wrong saving your ticket. Please try again.", "danger")
         return join_page(form, {}, 409)
 
     flash(f"You joined the queue. Your ticket is {ticket.code}.", "success")
-    return redirect(url_for("ticket", ticket_id=ticket.id))
+    return redirect_to_ticket(ticket)
 
 # ===== TICKET MANAGEMENT =====
 

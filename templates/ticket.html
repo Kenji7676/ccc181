@@ -137,7 +137,7 @@
       const page = await fetch(window.location.href, { cache: "no-store" });
       if (!page.ok) return;
       const doc = new DOMParser().parseFromString(await page.text(), "text/html");
-      for (const sel of [".ticket-card", ".actions"]) {
+      for (const sel of [".ticket-card", ".actions", '[data-live="ticket-nav"]']) {
         const fresh = doc.querySelector(sel);
         const old = document.querySelector(sel);
         if (fresh && old) old.replaceWith(fresh);
