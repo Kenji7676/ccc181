@@ -3,6 +3,7 @@
 {% block title %}Home · Lang-Q-t{% endblock %}
 
 {% block content %}
+{# Home page overview and queue entry points -#}
 <section class="home mx-auto text-center py-4 py-md-5">
   <hr class="home-rule">
   <h1 class="home-title">Lang-Q-t</h1>
@@ -12,12 +13,14 @@
     A simple virtual queue for the Langkit Shop. Save your place, keep browsing, and know when it’s your turn.
   </p>
 
+  {# Join the queue button | app.py: join_form() -#}
   <a class="btn btn-primary btn-lg w-100" href="{{ url_for('join_form') }}">
     Join the queue <span aria-hidden="true">→</span>
   </a>
 
   <p class="home-note">No account needed · Keep your ticket open</p>
 
+  {# Staff dashboard link | app.py: staff_dashboard() -#}
   <div class="home-staff">
     <p class="mb-2">Working at the shop?</p>
     <a class="btn btn-outline-secondary btn-lg w-100" href="{{ url_for('staff_dashboard') }}">

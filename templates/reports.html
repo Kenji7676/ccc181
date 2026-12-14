@@ -2,10 +2,12 @@
 {% block title %}Reports · Lang-Q-t{% endblock %}
 {% block content %}
 <h1 class="display-6 fw-bold mb-3">Reports</h1>
+{# Empty state for reports with no tickets -#}
 {% if not days %}
 <div class="alert alert-info" role="status">No tickets yet. Reports appear once customers join.</div>
 {% endif %}
 
+{# Daily statistics table for recent queue activity -#}
 <h2 class="h4 fw-bold">Last 7 days</h2>
 <div class="table-responsive mb-5">
   <table class="table align-middle">
@@ -30,6 +32,7 @@
   </table>
 </div>
 
+{# Today's ticket counts and average wait by service -#}
 <h2 class="h4 fw-bold">Today by service</h2>
 <div class="table-responsive mb-5">
   <table class="table align-middle">
@@ -50,6 +53,7 @@
   </table>
 </div>
 
+{# Busiest hours table for the last 30 days -#}
 <h2 class="h4 fw-bold">Busiest hours (last 30 days)</h2>
 <div class="table-responsive">
   <table class="table align-middle">

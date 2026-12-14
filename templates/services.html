@@ -5,6 +5,7 @@
 <h1 class="display-6 fw-bold mb-1">Manage services</h1>
 <p class="text-body-secondary mb-4">Turn a service off to hide it from the Join page without losing its tickets.</p>
 
+{# Create Service form | app.py: service_create() -#}
 <form method="post" action="{{ url_for('service_create') }}" class="dash-panel mb-4">
   <h2 class="h5 fw-bold">Add a service</h2>
   <div class="row g-2 align-items-end">
@@ -19,13 +20,16 @@
       </div>
     </div>
     <div class="col-12 col-md-3 d-grid">
+      {# Add Service button -#}
       <button type="submit" class="btn btn-primary btn-lg">Add</button>
     </div>
   </div>
 </form>
 
+{# Existing service settings and ticket counts -#}
 {% for s in services %}
 <section class="dash-panel mb-3" aria-label="{{ s.name }}">
+  {# Edit Service form | app.py: service_edit() -#}
   <form method="post" action="{{ url_for('service_edit', service_id=s.id) }}" class="row g-2 align-items-end">
     <div class="col-12 col-md-4">
       <label for="name-{{ s.id }}" class="form-label fw-semibold">Name</label>
@@ -41,6 +45,7 @@
     </div>
     <div class="col-6 col-md-2">
       <div class="form-check">
+        {# Activate or deactivate service checkbox -#}
         <input id="active-{{ s.id }}" name="is_active" type="checkbox" class="form-check-input"
                {% if s.is_active %}checked{% endif %}>
         <label for="active-{{ s.id }}" class="form-check-label">Active</label>
@@ -50,12 +55,15 @@
       <p class="mb-0 small">Tickets: <strong>{{ s.tickets|length }}</strong></p>
     </div>
     <div class="col-6 col-md-2 d-grid">
+      {# Save Service button -#}
       <button type="submit" class="btn btn-outline-secondary">Save</button>
     </div>
   </form>
 
+  {# Delete Service form | app.py: service_delete() -#}
   <form method="post" action="{{ url_for('service_delete', service_id=s.id) }}" class="mt-2"
         data-confirm="Delete “{{ s.name }}”? This cannot be undone.">
+    {# Delete Service button requires an unused service -#}
     <button type="submit" class="btn btn-sm btn-outline-danger"
             aria-label="Delete {{ s.name }}" {% if s.tickets %}disabled{% endif %}>Delete</button>
     {% if s.tickets %}<span class="small text-body-secondary ms-2">Has tickets, so turn it off instead.</span>{% endif %}

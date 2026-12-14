@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+  {# Page metadata and shared stylesheets -#}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Lang-Q-t{% endblock %}</title>
@@ -13,9 +14,11 @@
 </head>
 <body class="d-flex flex-column min-vh-100">
 
+  {# Shared navigation for customers and staff -#}
   <nav class="navbar navbar-expand-md bg-primary" data-bs-theme="dark">
     <div class="container">
       <a class="navbar-brand" href="{{ url_for('index') }}">Lang-Q-t</a>
+      {# Toggle navigation button -#}
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
               data-bs-target="#mainNav" aria-controls="mainNav"
               aria-expanded="false" aria-label="Toggle navigation">
@@ -44,22 +47,27 @@
   </nav>
 
   <main id="main" class="container my-4 flex-grow-1">
+    {# Flash messages from Flask routes -#}
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}
         <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
           {{ message }}
+          {# Dismiss alert button -#}
           <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
       {% endfor %}
     {% endwith %}
 
+    {# Page content block -#}
     {% block content %}{% endblock %}
   </main>
 
+  {# Shared site footer -#}
   <footer class="border-top py-3 text-center text-body-secondary small">
     Lang-Q-t · CCC181
   </footer>
 
+  {# Shared scripts and page script block -#}
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
   {% block scripts %}{% endblock %}

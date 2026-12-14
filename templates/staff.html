@@ -4,13 +4,16 @@
 
 {% block content %}
 {# --- helpers --- #}
+{# Shared ticket action form | app.py: staff_action() -#}
 {% macro act(t, action, label, cls, aria) -%}
 <form method="post" action="{{ url_for('staff_action', ticket_id=t.id, action=action) }}" class="d-inline">
   <input type="hidden" name="service_id" value="{{ selected or '' }}">
+  {# Shared Call, Serve, and No-show submit button -#}
   <button type="submit" class="btn {{ cls }}" aria-label="{{ aria }}">{{ label }}</button>
 </form>
 {%- endmacro %}
 
+{# Queue row with ticket status and available actions -#}
 {% macro row(t, next_up=False, muted=False) -%}
 {% set code = t.id|code %}
 <tr class="{{ 'next-up' if next_up else '' }} {{ 'muted' if muted else '' }}">
@@ -25,14 +28,19 @@
   </td>
   <td class="text-nowrap">
     {% if t.status == 'waiting' %}
+      {# Call button for a waiting ticket -#}
       {{ act(t, 'call', 'Call', 'btn-sm btn-primary', 'Call ticket ' ~ code) }}
     {% else %}
+      {# Mark as Served button for a called ticket -#}
       {{ act(t, 'serve', 'Serve', 'btn-sm btn-success', 'Mark ticket ' ~ code ~ ' as served') }}
     {% endif %}
+    {# Mark as No-Show button -#}
     {{ act(t, 'no-show', 'No-show', 'btn-sm btn-outline-danger', 'Mark ticket ' ~ code ~ ' as no-show') }}
+    {# Delete Ticket form | app.py: delete_ticket() -#}
     <form method="post" action="{{ url_for('delete_ticket', ticket_id=t.id) }}" class="d-inline"
           data-confirm="Delete ticket {{ code }}? This cannot be undone.">
       <input type="hidden" name="service_id" value="{{ selected or '' }}">
+      {# Delete Ticket button prompts for confirmation -#}
       <button type="submit" class="btn btn-sm btn-outline-secondary"
               aria-label="Delete ticket {{ code }}">Delete</button>
     </form>
@@ -46,7 +54,9 @@
 <div class="staff-wrap">
   <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
     <h1 class="display-6 fw-bold mb-0">Queue dashboard</h1>
+    {# Manage Services link | app.py: services_list() -#}
     <a class="btn btn-outline-secondary ms-auto" href="{{ url_for('services_list') }}">Manage services</a>
+    {# Reports link | app.py: staff_reports() -#}
     <a class="btn btn-outline-secondary" href="{{ url_for('staff_reports') }}">Reports</a>
   </div>
   <p class="text-body-secondary mb-3 d-md-none" data-updated>Updated just now</p>
@@ -57,23 +67,22 @@
     <div class="col-12 col-md-5 col-lg-4">
       <section class="dash-panel" aria-label="Current ticket" data-live="panel">
 
+        {# Desktop Call Next form | app.py: call_next() -#}
         <form method="post" action="{{ url_for('call_next') }}" class="d-none d-md-grid mb-3">
           <input type="hidden" name="service_id" value="{{ selected or '' }}">
-          <button type="submit" class="btn btn-primary btn-lg" {% if not next_ticket %}disabled{% endif %}>
-            {% if next_ticket %}Call next: {{ next_code }}{% else %}No one waiting{% endif %}
+
+          {# Desktop Call Next button -#}
+          <button type="submit" class="btn btn-primary btn-lg"
+                  {% if not next_ticket %}disabled{% endif %}>
+
+            {% if next_ticket %}
+                Call next: {{ next_code }}
+            {% else %}
+                No one waiting
+            {% endif %}
+
           </button>
         </form>
-
-        {% if not selected %}
-          <div class="d-grid gap-2 mb-3">
-            {% for s in services if s.is_active %}
-              <form method="post" action="{{ url_for('call_next') }}" class="d-grid">
-                <input type="hidden" name="service_id" value="{{ s.id }}">
-                <button type="submit" class="btn btn-outline-primary">Call next: {{ s.name }}</button>
-              </form>
-            {% endfor %}
-          </div>
-        {% endif %}
 
         {% if current %}
           <p class="dash-label">Current ticket</p>
@@ -84,14 +93,19 @@
               <p class="current-name">{{ current.person }}</p>
             </div>
           </div>
+          {# Current ticket actions -#}
           <div class="panel-actions">
+            {# Mark as Served form | app.py: staff_action() -#}
             <form method="post" action="{{ url_for('staff_action', ticket_id=current.id, action='serve') }}" class="d-grid">
               <input type="hidden" name="service_id" value="{{ selected or '' }}">
+              {# Mark as Served button -#}
               <button type="submit" class="btn btn-primary btn-lg"
                       aria-label="Mark ticket {{ current_code }} as served">Mark served</button>
             </form>
+            {# Mark as No-Show form | app.py: staff_action() -#}
             <form method="post" action="{{ url_for('staff_action', ticket_id=current.id, action='no-show') }}" class="d-grid">
               <input type="hidden" name="service_id" value="{{ selected or '' }}">
+              {# Mark as No-Show button -#}
               <button type="submit" class="btn btn-outline-secondary btn-lg"
                       aria-label="Mark ticket {{ current_code }} as no-show">No-show</button>
             </form>
@@ -123,9 +137,11 @@
         </p>
       </div>
 
+      {# Service filter form | app.py: staff_dashboard() -#}
       <form method="get" action="{{ url_for('staff_dashboard') }}" class="row g-2 align-items-end mb-3">
         <div class="col-8 col-sm-6 col-lg-5">
           <label for="service_id" class="form-label small fw-semibold mb-1">Service</label>
+          {# Service selection dropdown -#}
           <select id="service_id" name="service_id" class="form-select">
             <option value="">All services</option>
             {% for s in services %}
@@ -134,10 +150,12 @@
           </select>
         </div>
         <div class="col-4 col-sm-3">
+          {# Filter button applies the selected service -#}
           <button type="submit" class="btn btn-outline-secondary w-100">Filter</button>
         </div>
       </form>
 
+      {# Queue status table refreshed by polling -#}
       <div class="table-responsive queue-box" data-live="table">
         <table class="table queue-table align-middle mb-0">
           <caption class="visually-hidden">Called and waiting tickets in queue order, customers ready to pay first</caption>
@@ -152,14 +170,17 @@
           </thead>
           <tbody>
             {% if called or paying or browsing %}
+              {# Called tickets group -#}
               {% if called %}
                 <tr class="group-row"><td colspan="5">Called</td></tr>
                 {% for t in called %}{{ row(t) }}{% endfor %}
               {% endif %}
+              {# Ready to pay group includes tickets without a stage -#}
               {% if paying %}
                 <tr class="group-row"><td colspan="5">Ready to pay</td></tr>
                 {% for t in paying %}{{ row(t, t == next_ticket) }}{% endfor %}
               {% endif %}
+              {# Browsing tickets group -#}
               {% if browsing %}
                    <tr class="group-row"><td colspan="5">Waiting</td></tr>
                   {% for t in browsing %}{{ row(t, t == next_ticket, t.stage == 'browsing') }}{% endfor %}
@@ -175,6 +196,7 @@
                   {% if selected %}
                     <p class="h5 fw-bold mb-1">No one waiting for {{ names[selected] }}</p>
                     <p class="text-body-secondary mb-3">Other services may still have customers.</p>
+                    {# Show all services link clears the filter -#}
                     <a class="btn btn-outline-secondary" href="{{ url_for('staff_dashboard') }}">Show all services</a>
                   {% else %}
                     <p class="h5 fw-bold mb-1">The queue is empty</p>
@@ -191,8 +213,10 @@
 
   {# ===== Phone: sticky Call next bar ===== #}
   <div class="callbar d-md-none" data-live="callbar">
+    {# Mobile Call Next form | app.py: call_next() -#}
     <form method="post" action="{{ url_for('call_next') }}" class="d-grid">
       <input type="hidden" name="service_id" value="{{ selected or '' }}">
+      {# Mobile Call Next button -#}
       <button type="submit" class="btn btn-primary btn-lg" {% if not next_ticket %}disabled{% endif %}>
         {% if next_ticket %}Call next: {{ next_code }} · {{ next_ticket.person }}{% else %}No one waiting{% endif %}
       </button>
@@ -205,11 +229,13 @@
 <script>
   const LIVE_MS = 5000;
 
+  // Update the dashboard refresh timestamps.
   function stamp() {
     const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     document.querySelectorAll("[data-updated]").forEach(el => { el.textContent = "Updated " + t; });
   }
 
+  // Fetch and refresh the live dashboard sections.
   async function refreshDashboard() {
     if (document.hidden) return;
 
@@ -218,10 +244,12 @@
     if (active && active.closest && active.closest("[data-live]")) return;
 
     try {
+      // Fetch the dashboard with its current service filter.
       const res = await fetch(window.location.href, { cache: "no-store" });
       if (!res.ok) return;
       const doc = new DOMParser().parseFromString(await res.text(), "text/html");
 
+      // Replace only sections whose HTML changed.
       document.querySelectorAll("[data-live]").forEach(old => {
         const fresh = doc.querySelector(`[data-live="${old.dataset.live}"]`);
         if (fresh && fresh.outerHTML !== old.outerHTML) old.replaceWith(fresh);
@@ -232,6 +260,7 @@
     }
   }
 
+  // Refresh the dashboard every 5 seconds.
   setInterval(refreshDashboard, LIVE_MS);
 </script>
 {% endblock %}

@@ -1,3 +1,4 @@
+/* ===== GLOBAL STYLES ===== */
 :root {
   --lk-maroon: #6f0b0f;
   --lk-maroon-dark: #4f080b;
@@ -188,6 +189,7 @@ body {
   --bs-btn-active-border-color: var(--lk-maroon-dark);
 }
 
+/* Ticket card and live status */
 .ticket-card {
   background-color: #fff;
   background-image: repeating-linear-gradient(
@@ -253,10 +255,12 @@ body {
   font-weight: 800;
 }
 
+/* Ticket action buttons */
 .actions { display: flex; flex-direction: column; }
 .actions .btn-ready { border-radius: 0 0 0.375rem 0.375rem; }
 .actions .btn-exit { margin-top: 1rem; }
 
+/* Leave Queue confirmation panel */
 .leave-panel {
   background: #fff;
   border: 2px solid var(--lk-maroon);
@@ -266,6 +270,7 @@ body {
 .leave-actions { display: flex; gap: 0.5rem; }
 .leave-actions > * { flex: 1 1 0; }
 
+/* ===== RESPONSIVE TICKET LAYOUT ===== */
 @media (min-width: 768px) {
   .ticket-card.has-ready { border-radius: 0.375rem; }
   .actions .btn-ready { border-radius: 0.375rem; }
@@ -285,6 +290,7 @@ body {
 }
 .staff-wrap { padding-bottom: 5.5rem; }
 
+/* Current ticket and service management panels */
 .dash-panel {
   background: #f3eee6;
   border: 2px solid var(--lk-maroon);
@@ -388,12 +394,14 @@ body {
   padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* ===== RESPONSIVE STAFF LAYOUT ===== */
 @media (min-width: 768px) {
   .staff-wrap { padding-bottom: 0; }
 }
 
 .staff-wrap .text-body-secondary { color: #5c4a4a !important; }
 
+/* Mobile touch targets for queue actions and filters */
 @media (max-width: 767.98px) {
   .queue-table .btn-sm {
     min-height: 44px;
@@ -407,6 +415,7 @@ body {
   }
 }
 
+/* Highlight the next ticket */
 .next-tag {
   display: inline-block;
   margin-left: 0.4rem;
@@ -419,12 +428,14 @@ body {
   text-transform: uppercase;
 }
 
+/* Home page staff dashboard link */
 .home-staff {
   margin-top: 2rem;
   padding-top: 1.5rem;
   border-top: 2px solid var(--lk-gold);
 }
 
+/* Navigation hover and keyboard focus */
 .navbar .nav-link:hover,
 .navbar .nav-link:focus-visible {
   color: var(--lk-gold);

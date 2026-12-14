@@ -16,9 +16,11 @@ branch_labels = ${repr(branch_labels)}
 depends_on = ${repr(depends_on)}
 
 
+# Apply the schema changes in this revision.
 def upgrade():
     ${upgrades if upgrades else "pass"}
 
 
+# Reverse the schema changes in this revision.
 def downgrade():
     ${downgrades if downgrades else "pass"}

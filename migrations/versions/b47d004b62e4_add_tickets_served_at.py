@@ -16,6 +16,7 @@ branch_labels = None
 depends_on = None
 
 
+# Add the served timestamp and its constraint.
 def upgrade():
     with op.batch_alter_table('tickets', schema=None) as batch_op:
         batch_op.add_column(sa.Column('served_at', sa.DateTime(timezone=True), nullable=True))
@@ -27,6 +28,7 @@ def upgrade():
     # ### end Alembic commands ###
 
 
+# Remove the served timestamp and its constraint.
 def downgrade():
     with op.batch_alter_table('tickets', schema=None) as batch_op:
         batch_op.drop_constraint('ck_tickets_served_after_created', type_='check')

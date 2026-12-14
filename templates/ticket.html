@@ -14,6 +14,7 @@
 <div class="row g-0 gx-md-4 align-items-start">
 
   <div class="col-12 col-md-7">
+    {# Ticket card with status, service, and join time -#}
     <section class="ticket-card{% if can_pay %} has-ready{% endif %}" aria-label="Your ticket">
       <div class="d-flex justify-content-between align-items-start gap-2">
         <p class="ticket-label">Ticket number</p>
@@ -25,6 +26,7 @@
       <p class="ticket-number">{{ code }}</p>
       <p class="ticket-service">{{ service.name }} · Joined {{ ticket.created_at|local }}</p>
 
+      {# Queue position and status announcements -#}
       <div id="live-status" aria-live="polite">
         {% if ticket.status == 'waiting' %}
           <div class="ticket-row">
@@ -48,9 +50,12 @@
     </section>
   </div>
 
+  {# Customer actions for the current ticket -#}
   <div class="col-12 col-md-5 actions">
     {% if can_pay %}
+      {# Ready to Pay form | app.py: ready() -#}
       <form method="post" action="{{ url_for('ready', ticket_id=ticket.id) }}" class="d-grid">
+        {# Ready to Pay button -#}
         <button type="submit" class="btn btn-primary btn-lg btn-ready">
           I’m ready to pay <span aria-hidden="true">→</span>
         </button>
@@ -58,26 +63,32 @@
     {% endif %}
 
     {% if active %}
+      {# Exit queue button opens the Leave Queue panel -#}
       <button type="button" class="btn btn-outline-secondary btn-lg btn-exit"
               data-bs-toggle="collapse" data-bs-target="#leave-panel"
               aria-expanded="false" aria-controls="leave-panel">Exit queue</button>
     {% else %}
+      {# Join again link | app.py: join_form() -#}
       <a class="btn btn-primary btn-lg btn-exit" href="{{ url_for('join_form') }}">Join again</a>
     {% endif %}
   </div>
 </div>
 
 {% if active %}
+{# Leave Queue confirmation panel -#}
 <div class="collapse" id="leave-panel">
   <div class="pt-3 pt-md-4">
     <section class="leave-panel" aria-labelledby="leave-title">
       <h2 class="h5 fw-bold" id="leave-title">Leave the queue?</h2>
       <p>You’ll lose {{ code }}.</p>
       <div class="leave-actions">
+        {# Stay in queue button closes the confirmation panel -#}
         <button type="button" class="btn btn-primary btn-lg"
                 data-bs-toggle="collapse" data-bs-target="#leave-panel"
                 aria-controls="leave-panel">Stay in queue</button>
+        {# Leave Queue form | app.py: leave() -#}
         <form method="post" action="{{ url_for('leave', ticket_id=ticket.id) }}" class="d-grid">
+          {# Leave Queue button confirms exit -#}
           <button type="submit" class="btn btn-outline-secondary btn-lg">Leave</button>
         </form>
       </div>
@@ -86,6 +97,7 @@
 </div>
 {% endif %}
 
+{# Initial ticket data and status URL for polling -#}
 <div id="ticket-data" hidden
      data-status-url="{{ url_for('ticket_status', ticket_id=ticket.id) }}"
      data-status="{{ ticket.status }}"
@@ -96,6 +108,7 @@
 
 {% block scripts %}
 <script>
+  // Read the initial ticket state from the page.
   const info = document.getElementById("ticket-data").dataset;
   const statusUrl = info.statusUrl;
   const shown = {
@@ -109,10 +122,12 @@
 
   async function refreshStatus() {
     try {
+      // Fetch updated ticket status and queue position.
       const res = await fetch(statusUrl, { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
 
+      // Skip the page fetch when the ticket is unchanged.
       if (data.status === shown.status && data.stage === shown.stage &&
           data.position === shown.position && data.in_line === shown.in_line) {
         return;
@@ -129,6 +144,7 @@
       }
       Object.assign(shown, data);
 
+      // Stop polling when the ticket leaves the active queue.
       if (data.status !== "waiting" && data.status !== "called") {
         clearInterval(timer);
         const panel = document.getElementById("leave-panel");
@@ -139,6 +155,7 @@
     }
   }
 
+  // Poll active tickets every 10 seconds.
   if (shown.status === "waiting" || shown.status === "called") {
     timer = setInterval(refreshStatus, 10000);
   }
