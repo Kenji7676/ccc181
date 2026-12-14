@@ -50,27 +50,22 @@
         {% endif %}
       </div>
 
-      {# Service selection radio buttons -#}
-      <fieldset class="mb-3">
-        <legend class="form-label fs-6 fw-semibold">Service</legend>
-        <div class="row g-2">
+      {# Service selection -#}
+      <div class="mb-3">
+        <label for="service_id" class="form-label fw-semibold">Service</label>
+        <select id="service_id" name="service_id" required
+                class="form-select form-select-lg {% if errors.service_id %}is-invalid{% endif %}"
+                {% if errors.service_id %}aria-describedby="service_id-error"{% endif %}>
+          <option value="">Choose a service</option>
           {% for s in services %}
-            <div class="col-12 col-md-6">
-              <div class="choice">
-                <input class="choice-input" type="radio" name="service_id" id="service-{{ s.id }}" required
-                      value="{{ s.id }}" data-stage="{{ 1 if s.uses_stage else 0 }}"
-                      {% if form.get('service_id') == s.id|string %}checked{% endif %}>
-                <label class="choice-label" for="service-{{ s.id }}">
-                  <span class="choice-title">{{ s.name }}</span>
-                </label>
-              </div>
-            </div>
+            <option value="{{ s.id }}" data-stage="{{ 1 if s.uses_stage else 0 }}"
+                    {% if form.get('service_id') == s.id|string %}selected{% endif %}>{{ s.name }}</option>
           {% endfor %}
-        </div>
-        {% if errors and errors.service_id %}
-          <div class="text-danger small mt-2">{{ errors.service_id }}</div>
+        </select>
+        {% if errors.service_id %}
+          <div id="service_id-error" class="invalid-feedback">{{ errors.service_id }}</div>
         {% endif %}
-      </fieldset>
+      </div>
 
       {# Browsing or ready-to-pay options -#}
       <fieldset class="mb-4" id="stage-fieldset" {% if not show_stage %}hidden{% endif %}>
@@ -113,20 +108,18 @@
 
 {% block scripts %}
 <script>
+  const serviceSelect = document.getElementById("service_id");
   const stageBox = document.getElementById("stage-fieldset");
 
   // Show the stage options for services that use them.
   function syncStage() {
-    const picked = document.querySelector('input[name="service_id"]:checked');
-    const show = !!picked && picked.dataset.stage === "1";
+    const show = serviceSelect.selectedOptions[0]?.dataset.stage === "1";
     stageBox.hidden = !show;
-    // Disabled inputs aren't submitted, so a hidden answer can't sneak through
-    stageBox.querySelectorAll("input").forEach(i => { i.disabled = !show; });
+    stageBox.disabled = !show;
   }
 
   // Sync stage options when the selected service changes.
-  document.querySelectorAll('input[name="service_id"]')
-    .forEach(r => r.addEventListener("change", syncStage));
+  serviceSelect.addEventListener("change", syncStage);
   syncStage();
 </script>
 {% endblock %}
